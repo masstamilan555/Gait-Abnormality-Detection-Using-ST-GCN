@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>System Architecture – Pathological Gait Classification</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; padding: 30px; }
+  h1 { text-align: center; font-size: 20px; font-weight: 700; margin-bottom: 6px; color: #1a1a2e; }
+  .sub { text-align: center; font-size: 13px; color: #555; margin-bottom: 30px; }
+  
+  .diagram { max-width: 1100px; margin: 0 auto; }
+  
+  /* Row labels */
+  .row-label {
+    font-size: 11px; font-weight: 700; color: #fff; text-transform: uppercase;
+    letter-spacing: 1px; padding: 4px 14px; border-radius: 4px; display: inline-block;
+    margin-bottom: 10px;
+  }
+  .label-train { background: #1e3a5f; }
+  .label-infer { background: #2d6a4f; }
+  .label-output { background: #7b2d8b; }
+  
+  /* Flow rows */
+  .flow-row {
+    display: flex; align-items: center; gap: 0; margin-bottom: 20px;
+    flex-wrap: nowrap; justify-content: center;
+  }
+  
+  .box {
+    border: 2px solid #1a1a2e; border-radius: 6px; padding: 12px 16px;
+    text-align: center; background: #fff; min-width: 120px; position: relative;
+    font-size: 13px; font-weight: 500; color: #1a1a2e; line-height: 1.4;
+    flex-shrink: 0;
+  }
+  .box small { display: block; font-size: 10px; color: #666; font-weight: 400; margin-top: 2px; }
+  
+  .box-highlight {
+    border-color: #1e3a5f; background: #e8f0fe;
+  }
+  .box-green { border-color: #2d6a4f; background: #e6f5ec; }
+  .box-purple { border-color: #7b2d8b; background: #f3e5f5; }
+  .box-orange { border-color: #e65100; background: #fff3e0; }
+  
+  /* Large model box */
+  .model-box {
+    border: 2px dashed #1e3a5f; border-radius: 10px; padding: 16px 20px;
+    background: #f8fbff; display: flex; align-items: center; gap: 0;
+    position: relative;
+  }
+  .model-box::before {
+    content: 'ST-GCN Model'; position: absolute; top: -10px; left: 20px;
+    background: #1e3a5f; color: #fff; font-size: 11px; font-weight: 700;
+    padding: 2px 12px; border-radius: 4px; letter-spacing: 0.5px;
+  }
+  .model-box .box { border-color: #3b6fa0; background: #dae8f5; font-size: 12px; }
+  
+  /* Arrows */
+  .arrow {
+    display: flex; align-items: center; justify-content: center;
+    width: 36px; flex-shrink: 0;
+  }
+  .arrow svg { width: 30px; height: 20px; }
+  .arrow-down {
+    display: flex; justify-content: center; margin: 6px 0;
+  }
+  .arrow-down svg { width: 20px; height: 30px; }
+  
+  /* Connector lines */
+  .connector {
+    display: flex; flex-direction: column; align-items: center; margin: 4px 0;
+  }
+  .vline { width: 2px; height: 20px; background: #1e3a5f; }
+  
+  /* Section dividers */
+  .section { margin-bottom: 24px; }
+  
+  /* Output section */
+  .output-grid {
+    display: flex; align-items: center; justify-content: center; gap: 0;
+    flex-wrap: nowrap;
+  }
+  
+  /* Print */
+  @media print {
+    body { padding: 15px; }
+    .diagram { max-width: 100%; }
+  }
+
+  .legend {
+    margin-top: 24px; padding: 12px 20px; border: 1px solid #ddd;
+    border-radius: 6px; display: flex; gap: 24px; justify-content: center;
+    font-size: 12px; color: #444;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 14px; height: 14px; border-radius: 3px; border: 2px solid; }
+</style>
+</head>
+<body>
+
+<h1>System Architecture: Pathological Gait Classification using ST-GCN</h1>
+<p class="sub">Spatial-Temporal Graph Convolutional Network for Kinect v2 Skeleton-Based Gait Analysis</p>
+
+<div class="diagram">
+
+  <!-- ===== TRAINING PIPELINE ===== -->
+  <div class="section">
+    <span class="row-label label-train">Training Pipeline</span>
+    <div class="flow-row">
+      <div class="box box-highlight">
+        <strong>Dataset</strong>
+        <small>Kinect v2 Skeleton<br>6 Gait Classes</small>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 30 20"><polygon points="20,10 10,4 10,16" fill="#1e3a5f"/><line x1="0" y1="10" x2="12" y2="10" stroke="#1e3a5f" stroke-width="2"/></svg></div>
+      <div class="box">
+        <strong>Data Loading</strong>
+        <small>25 Joints × 3 Coords<br>(X, Y, Z per frame)</small>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 30 20"><polygon points="20,10 10,4 10,16" fill="#1e3a5f"/><line x1="0" y1="10" x2="12" y2="10" stroke="#1e3a5f" stroke-width="2"/></svg></div>
+      <div class="box">
+        <strong>LOSO Split</strong>
+        <small>Leave-One-Subject-Out<br>Cross-Validation</small>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 30 20"><polygon points="20,10 10,4 10,16" fill="#1e3a5f"/><line x1="0" y1="10" x2="12" y2="10" stroke="#1e3a5f" stroke-width="2"/></svg></div>
+      <div class="box">
+        <strong>Preprocessing</strong>
+        <small>Spine-base centering<br>Normalization</small>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 30 20"><polygon points="20,10 10,4 10,16" fill="#1e3a5f"/><line x1="0" y1="10" x2="12" y2="10" stroke="#1e3a5f" stroke-width="2"/></svg></div>
+      <div class="model-box">
+        <div class="box">Spatial Graph<br>Convolution<small>Joint relationships</small></div>
+        <div class="arrow"><svg viewBox="0 0 30 20"><polygon points="20,10 10,4 10,16" fill="#3b6fa0"/><line x1="0" y1="10" x2="12" y2="10" stroke="#3b6fa0" stroke-width="2"/></svg></div>
+        <div class="box">Temporal<br>Convolution<small>Motion patterns</small></div>
+        <div class="arrow"><svg viewBox="0 0 30 20"><polygon points="20,10 10,4 10,16" fill="#3b6fa0"/><line x1="0" y1="10" x2="12" y2="10" stroke="#3b6fa0" stroke-width="2"/></svg></div>
+        <div class="box">Global Avg<br>Pooling + FC<small>Classification</small></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== INFERENCE PIPELINE ===== -->
+  <div class="section">
+    <span class="row-label label-infer">Inference Pipeline (Web Application)</span>
+    <div class="flow-row">
+      <div class="box box-green">
+        <strong>CSV Upload</strong>
+        <small>Flask Web App<br>User Interface</small>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 30 20"><polygon points="20,10 10,4 10,16" fill="#2d6a4f"/><line x1="0" y1="10" x2="12" y2="10" stroke="#2d6a4f" stroke-width="2"/></svg></div>
+      <div class="box box-green">
+        <strong>Skeleton Parsing</strong>
+        <small>25 Joints extraction<br>Frame sequence</small>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 30 20"><polygon points="20,10 10,4 10,16" fill="#2d6a4f"/><line x1="0" y1="10" x2="12" y2="10" stroke="#2d6a4f" stroke-width="2"/></svg></div>
+      <div class="box box-green">
+        <strong>Normalization</strong>
+        <small>Spine-base centering<br>50-frame window</small>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 30 20"><polygon points="20,10 10,4 10,16" fill="#2d6a4f"/><line x1="0" y1="10" x2="12" y2="10" stroke="#2d6a4f" stroke-width="2"/></svg></div>
+      <div class="box box-green">
+        <strong>ST-GCN Inference</strong>
+        <small>Trained model<br>Temperature scaling</small>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 30 20"><polygon points="20,10 10,4 10,16" fill="#2d6a4f"/><line x1="0" y1="10" x2="12" y2="10" stroke="#2d6a4f" stroke-width="2"/></svg></div>
+      <div class="box box-orange">
+        <strong>Classification</strong>
+        <small>6 Gait Types<br>Confidence %</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== OUTPUT PIPELINE ===== -->
+  <div class="section">
+    <span class="row-label label-output">Clinical Output</span>
+    <div class="output-grid">
+      <div class="box box-orange">
+        <strong>Gait Classification</strong>
+        <small>Normal / Antalgic / Lurch<br>Stiff / Steppage / Trendelenburg</small>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 30 20"><polygon points="20,10 10,4 10,16" fill="#7b2d8b"/><line x1="0" y1="10" x2="12" y2="10" stroke="#7b2d8b" stroke-width="2"/></svg></div>
+      <div class="box box-purple">
+        <strong>3D Visualization</strong>
+        <small>Three.js Skeleton<br>Interactive Viewer</small>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 30 20"><polygon points="20,10 10,4 10,16" fill="#7b2d8b"/><line x1="0" y1="10" x2="12" y2="10" stroke="#7b2d8b" stroke-width="2"/></svg></div>
+      <div class="box box-purple">
+        <strong>Biomechanical<br>Analysis</strong>
+        <small>Joint Angles, Symmetry<br>Range of Motion</small>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 30 20"><polygon points="20,10 10,4 10,16" fill="#7b2d8b"/><line x1="0" y1="10" x2="12" y2="10" stroke="#7b2d8b" stroke-width="2"/></svg></div>
+      <div class="box box-purple">
+        <strong>Rehabilitation<br>Plan</strong>
+        <small>Exercise recommendations<br>per pathology</small>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 30 20"><polygon points="20,10 10,4 10,16" fill="#7b2d8b"/><line x1="0" y1="10" x2="12" y2="10" stroke="#7b2d8b" stroke-width="2"/></svg></div>
+      <div class="box box-purple">
+        <strong>Clinical Report</strong>
+        <small>Downloadable PDF<br>for Documentation</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#e8f0fe;border-color:#1e3a5f;"></div> Training Pipeline</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#e6f5ec;border-color:#2d6a4f;"></div> Inference Pipeline</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fff3e0;border-color:#e65100;"></div> Classification</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f3e5f5;border-color:#7b2d8b;"></div> Clinical Output</div>
+  </div>
+</div>
+
+</body>
+</html>

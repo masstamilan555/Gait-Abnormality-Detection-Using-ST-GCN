@@ -1,0 +1,24 @@
+# Environment
+venv/
+env/
+.env
+
+# Cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Datasets and Media
+Pathological_Gaits/
+uploads/
+
+# Output and Model Files
+*.pth
+test_results.txt
+training_result.json
+
+# Excluded Folders (Requested)
+conference paper/
+
+# System Configs
+.DS_Store

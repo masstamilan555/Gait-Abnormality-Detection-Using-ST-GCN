@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pathological Gait Classifier</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">🦿</div>
+                <div>
+                    <h1>GaitAnalyzer</h1>
+                    <p class="subtitle">ST-GCN Pathological Gait Classification</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Upload Area -->
+        <main class="upload-section">
+            <div class="upload-card">
+                <div class="card-glow"></div>
+                
+                <h2>Upload Skeleton Data</h2>
+                <p class="upload-desc">Upload a Kinect v2 skeleton CSV file to classify the gait pattern</p>
+
+                {% if error %}
+                <div class="error-banner">
+                    <span class="error-icon">⚠️</span>
+                    {{ error }}
+                </div>
+                {% endif %}
+
+                <form action="/predict" method="post" enctype="multipart/form-data" id="uploadForm">
+                    <div class="dropzone" id="dropzone">
+                        <div class="dropzone-content">
+                            <div class="drop-icon">📄</div>
+                            <p class="drop-text">Drag & drop your CSV file here</p>
+                            <p class="drop-hint">or click to browse</p>
+                            <input type="file" name="file" id="fileInput" accept=".csv" hidden>
+                        </div>
+                        <div class="file-selected" id="fileSelected" style="display:none;">
+                            <span class="file-icon">✅</span>
+                            <span id="fileName"></span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-analyze" id="btnAnalyze" disabled>
+                        <span class="btn-text">Analyze Gait</span>
+                        <span class="btn-arrow">→</span>
+                    </button>
+                </form>
+
+                <!-- Info Section -->
+                <div class="info-section">
+                    <h3>Supported Gait Types</h3>
+                    <div class="gait-tags">
+                        <span class="gait-tag normal">Normal</span>
+                        <span class="gait-tag antalgic">Antalgic</span>
+                        <span class="gait-tag lurch">Lurching</span>
+                        <span class="gait-tag stiff">Stiff-Legged</span>
+                        <span class="gait-tag steppage">Steppage</span>
+                        <span class="gait-tag trendelenburg">Trendelenburg</span>
+                    </div>
+                    
+                    <div class="csv-format">
+                        <h3>Expected CSV Format</h3>
+                        <p>Kinect v2 skeleton data with 25 joints (tab-separated)</p>
+                        <code>timestamp  joint_id  x  y  z  joint_id  x  y  z  ...</code>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Based on "Pathological Gait Classification Using Kinect v2 and Gated Recurrent Neural Networks" (Jun et al., IEEE ACCESS 2020)</p>
+            <p>Enhanced with ST-GCN (Spatial-Temporal Graph Convolutional Network)</p>
+        </footer>
+    </div>
+
+    <script>
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const fileSelected = document.getElementById('fileSelected');
+        const fileName = document.getElementById('fileName');
+        const btnAnalyze = document.getElementById('btnAnalyze');
+        const dropContent = document.querySelector('.dropzone-content');
+
+        dropzone.addEventListener('click', () => fileInput.click());
+        
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('drag-over');
+        });
+        
+        dropzone.addEventListener('dragleave', () => {
+            dropzone.classList.remove('drag-over');
+        });
+        
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('drag-over');
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                showFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                showFile(e.target.files[0]);
+            }
+        });
+
+        function showFile(file) {
+            fileName.textContent = file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
+            dropContent.style.display = 'none';
+            fileSelected.style.display = 'flex';
+            btnAnalyze.disabled = false;
+            btnAnalyze.classList.add('active');
+        }
+    </script>
+</body>
+</html>

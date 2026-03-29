@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ST-GCN Model Architecture</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; padding: 20px; }
+  h1 { text-align: center; font-size: 16px; font-weight: 700; color: #1a1a2e; margin-bottom: 16px; }
+
+  .diagram { max-width: 960px; margin: 0 auto; }
+
+  .row { display: flex; align-items: center; justify-content: center; gap: 0; margin-bottom: 10px; }
+  .row-label {
+    writing-mode: vertical-rl; text-orientation: mixed; transform: rotate(180deg);
+    font-size: 9px; font-weight: 700; color: #fff; padding: 6px 3px;
+    border-radius: 3px; letter-spacing: 0.5px; flex-shrink: 0; margin-right: 6px;
+    text-align: center; min-height: 40px; display: flex; align-items: center; justify-content: center;
+  }
+
+  .box {
+    border: 1.5px solid #333; border-radius: 4px; padding: 6px 10px;
+    text-align: center; background: #fff; font-size: 10px; color: #1a1a2e;
+    line-height: 1.3; flex-shrink: 0;
+  }
+  .box b { font-size: 10px; display: block; }
+  .box small { font-size: 8px; color: #777; }
+
+  .b1 { border-color: #1565c0; background: #e3f2fd; }
+  .b3 { border-color: #4527a0; background: #ede7f6; }
+  .b4 { border-color: #c62828; background: #ffebee; }
+  .b5 { border-color: #ef6c00; background: #fff3e0; }
+  .b6 { border-color: #2e7d32; background: #e8f5e9; }
+
+  .l1 { background: #1565c0; }
+  .l3 { background: #4527a0; }
+  .l4 { background: #c62828; }
+  .l5 { background: #ef6c00; }
+  .l6 { background: #2e7d32; }
+
+  .arr { width: 22px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .arr svg { width: 18px; height: 12px; }
+
+  .model-group {
+    border: 1.5px dashed #c62828; border-radius: 5px; padding: 8px 10px 6px;
+    position: relative; background: #fff8f8; display: flex; align-items: center; gap: 0;
+  }
+  .model-group .mg-label {
+    position: absolute; top: -7px; left: 8px;
+    background: #c62828; color: #fff; font-size: 7px; font-weight: 700;
+    padding: 1px 6px; border-radius: 2px;
+  }
+
+  .darr { display: flex; justify-content: center; margin: 2px 0; }
+  .darr svg { width: 12px; height: 14px; }
+
+  @media print { body { padding: 10px; } }
+</style>
+</head>
+<body>
+
+<h1>ST-GCN Model Architecture for Pathological Gait Classification</h1>
+
+<div class="diagram">
+
+<!-- Row 1: Data + Preprocess (combined) -->
+<div class="row">
+  <div class="row-label l1">DATA &<br>PREPROCESS</div>
+  <div class="box b1"><b>Kinect v2</b>Depth sensor</small></div>
+  <div class="arr"><svg viewBox="0 0 18 12"><polygon points="14,6 8,2 8,10" fill="#1565c0"/><line x1="0" y1="6" x2="9" y2="6" stroke="#1565c0" stroke-width="1.5"/></svg></div>
+  <div class="box b1"><b>Skeleton CSV</b>25 joints × (X,Y,Z)</div>
+  <div class="arr"><svg viewBox="0 0 18 12"><polygon points="14,6 8,2 8,10" fill="#1565c0"/><line x1="0" y1="6" x2="9" y2="6" stroke="#1565c0" stroke-width="1.5"/></svg></div>
+  <div class="box b1"><b>Frame extraction</b>& Temporal sampling</div>
+  <div class="arr"><svg viewBox="0 0 18 12"><polygon points="14,6 8,2 8,10" fill="#1565c0"/><line x1="0" y1="6" x2="9" y2="6" stroke="#1565c0" stroke-width="1.5"/></svg></div>
+  <div class="box b1"><b>Center & Normalize</b><small>Spine-base origin<br></small></div>
+</div>
+
+<div class="darr"><svg viewBox="0 0 12 14"><polygon points="6,12 2,6 10,6" fill="#333"/><line x1="6" y1="0" x2="6" y2="7" stroke="#333" stroke-width="1.5"/></svg></div>
+
+<!-- Row 2: Graph -->
+<div class="row">
+  <div class="row-label l3">GRAPH</div>
+  <div class="box b3"><b>Adjacency Matrix</b><small>25×25 bone links</small></div>
+  <div class="arr"><svg viewBox="0 0 18 12"><polygon points="14,6 8,2 8,10" fill="#4527a0"/><line x1="0" y1="6" x2="9" y2="6" stroke="#4527a0" stroke-width="1.5"/></svg></div>
+  <div class="box b3"><b>3-Partition</b><strong>Self / Inward / Outward</strong></div>
+  <div class="arr"><svg viewBox="0 0 18 12"><polygon points="14,6 8,2 8,10" fill="#4527a0"/><line x1="0" y1="6" x2="9" y2="6" stroke="#4527a0" stroke-width="1.5"/></svg></div>
+  <div class="box b3"><b>Learnable Edges</b><small></small></div>
+</div>
+
+<div class="darr"><svg viewBox="0 0 12 14"><polygon points="6,12 2,6 10,6" fill="#333"/><line x1="6" y1="0" x2="6" y2="7" stroke="#333" stroke-width="1.5"/></svg></div>
+
+<!-- Row 3: Model -->
+<div class="row">
+  <div class="row-label l4">MODEL</div>
+  <div class="box b4"><b>Input</b><strong>(3,50,25)</strong></div>
+  <div class="arr"><svg viewBox="0 0 18 12"><polygon points="14,6 8,2 8,10" fill="#c62828"/><line x1="0" y1="6" x2="9" y2="6" stroke="#c62828" stroke-width="1.5"/></svg></div>
+  <div class="box b4"><b>BN</b></div>
+  <div class="arr"><svg viewBox="0 0 18 12"><polygon points="14,6 8,2 8,10" fill="#c62828"/><line x1="0" y1="6" x2="9" y2="6" stroke="#c62828" stroke-width="1.5"/></svg></div>
+  <div class="model-group">
+    <div class="mg-label" style="font-size:9px">10× ST-GCN Blocks + Residual</div>
+    <div class="box b4" style="font-size:9px;"><b>×4</b><small>64ch</small></div>
+    <div class="arr"><svg viewBox="0 0 18 12"><polygon points="14,6 8,2 8,10" fill="#c62828"/><line x1="0" y1="6" x2="9" y2="6" stroke="#c62828" stroke-width="1.5"/></svg></div>
+    <div class="box b4" style="font-size:9px;"><b>×3</b><small>128ch</small></div>
+    <div class="arr"><svg viewBox="0 0 18 12"><polygon points="14,6 8,2 8,10" fill="#c62828"/><line x1="0" y1="6" x2="9" y2="6" stroke="#c62828" stroke-width="1.5"/></svg></div>
+    <div class="box b4" style="font-size:9px;"><b>×3</b><small>256ch</small></div>
+  </div>
+  <div class="arr"><svg viewBox="0 0 18 12"><polygon points="14,6 8,2 8,10" fill="#c62828"/><line x1="0" y1="6" x2="9" y2="6" stroke="#c62828" stroke-width="1.5"/></svg></div>
+  <div class="box b4"><b>GAP</b></div>
+  <div class="arr"><svg viewBox="0 0 18 12"><polygon points="14,6 8,2 8,10" fill="#c62828"/><line x1="0" y1="6" x2="9" y2="6" stroke="#c62828" stroke-width="1.5"/></svg></div>
+  <div class="box b4"><b>Softmax</b><small></small></div>
+</div>
+
+<div class="darr"><svg viewBox="0 0 12 14"><polygon points="6,12 2,6 10,6" fill="#333"/><line x1="6" y1="0" x2="6" y2="7" stroke="#333" stroke-width="1.5"/></svg></div>
+
+<!-- Row 4: Training -->
+<div class="row">
+  <div class="row-label l5">TRAIN</div>
+  <div class="box b5"><b>LOSO CV</b><strong>10-fold</strong></div>
+  <div class="arr"><svg viewBox="0 0 18 12"><polygon points="14,6 8,2 8,10" fill="#ef6c00"/><line x1="0" y1="6" x2="9" y2="6" stroke="#ef6c00" stroke-width="1.5"/></svg></div>
+  <div class="box b5"><b>CrossEntropy</b><small></small></div>
+  <div class="arr"><svg viewBox="0 0 18 12"><polygon points="14,6 8,2 8,10" fill="#ef6c00"/><line x1="0" y1="6" x2="9" y2="6" stroke="#ef6c00" stroke-width="1.5"/></svg></div>
+  <div class="box b5"><b>Adam</b><strong> 0.001</strong></div>
+  <div class="arr"><svg viewBox="0 0 18 12"><polygon points="14,6 8,2 8,10" fill="#ef6c00"/><line x1="0" y1="6" x2="9" y2="6" stroke="#ef6c00" stroke-width="1.5"/></svg></div>
+  <div class="box b5"><b>80 Epochs</b><small>Batch: 16</small></div>
+</div>
+
+<div class="darr"><svg viewBox="0 0 12 14"><polygon points="6,12 2,6 10,6" fill="#333"/><line x1="6" y1="0" x2="6" y2="7" stroke="#333" stroke-width="1.5"/></svg></div>
+
+<!-- Row 5: Output (6 classes) -->
+<div class="row">
+  <div class="row-label l6">OUTPUT</div>
+  <div class="box b6"><b>Normal</b></div>
+  <div class="arr"><svg viewBox="0 0 18 12"><line x1="0" y1="6" x2="18" y2="6" stroke="#2e7d32" stroke-width="1.5"/></svg></div>
+  <div class="box b6"><b>Antalgic</b></div>
+  <div class="arr"><svg viewBox="0 0 18 12"><line x1="0" y1="6" x2="18" y2="6" stroke="#2e7d32" stroke-width="1.5"/></svg></div>
+  <div class="box b6"><b>Lurching</b></div>
+  <div class="arr"><svg viewBox="0 0 18 12"><line x1="0" y1="6" x2="18" y2="6" stroke="#2e7d32" stroke-width="1.5"/></svg></div>
+  <div class="box b6"><b>Stiff-Legged</b></div>
+  <div class="arr"><svg viewBox="0 0 18 12"><line x1="0" y1="6" x2="18" y2="6" stroke="#2e7d32" stroke-width="1.5"/></svg></div>
+  <div class="box b6"><b>Steppage</b></div>
+  <div class="arr"><svg viewBox="0 0 18 12"><line x1="0" y1="6" x2="18" y2="6" stroke="#2e7d32" stroke-width="1.5"/></svg></div>
+  <div class="box b6"><b>Trendelenburg</b></div>
+</div>
+
+</div>
+</body>
+</html>

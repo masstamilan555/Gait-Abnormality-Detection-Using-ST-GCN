@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clinical Gait Analysis Report</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            color: #1e293b;
+            background: #fff;
+            line-height: 1.6;
+            padding: 40px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        /* Print button - hidden in print */
+        .print-bar {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            background: #1e293b;
+            padding: 12px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .print-bar span { color: #94a3b8; font-size: 14px; }
+        .print-btn {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 28px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+        }
+        .print-btn:hover { background: #2563eb; }
+        .print-spacer { height: 60px; }
+
+        @media print {
+            .print-bar, .print-spacer { display: none !important; }
+            body { padding: 20px; font-size: 11pt; }
+            .page-break { page-break-before: always; }
+        }
+
+        /* Report Header */
+        .report-header {
+            border-bottom: 3px solid #1e293b;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .report-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .report-subtitle {
+            font-size: 14px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+        .report-meta {
+            display: flex;
+            gap: 30px;
+            margin-top: 12px;
+            font-size: 13px;
+            color: #475569;
+        }
+        .report-meta strong { color: #1e293b; }
+
+        /* Sections */
+        .section {
+            margin-bottom: 30px;
+        }
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e2e8f0;
+            margin-bottom: 15px;
+        }
+
+        /* Diagnosis Box */
+        .diagnosis-box {
+            border: 2px solid;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+        .diagnosis-box.severity-none { border-color: #4ade80; background: #f0fdf4; }
+        .diagnosis-box.severity-moderate { border-color: #fb923c; background: #fff7ed; }
+        .diagnosis-box.severity-high { border-color: #ef4444; background: #fef2f2; }
+        
+        .diagnosis-name {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .diagnosis-confidence {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        .diagnosis-desc {
+            font-size: 14px;
+            color: #475569;
+            line-height: 1.7;
+        }
+        .diagnosis-affected {
+            margin-top: 10px;
+            font-size: 13px;
+        }
+        .diagnosis-affected strong { color: #1e293b; }
+
+        /* Probability Table */
+        .prob-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+        .prob-table th, .prob-table td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .prob-table th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: #475569;
+        }
+        .prob-bar-bg {
+            width: 200px;
+            height: 14px;
+            background: #f1f5f9;
+            border-radius: 7px;
+            overflow: hidden;
+        }
+        .prob-bar-fill {
+            height: 100%;
+            border-radius: 7px;
+        }
+
+        /* Metrics Grid */
+        .metrics-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .metric-box {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+        .metric-box .value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .metric-box .label {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+        .value.good { color: #16a34a; }
+        .value.warn { color: #d97706; }
+        .value.bad { color: #dc2626; }
+
+        /* Detailed table */
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .detail-table th, .detail-table td {
+            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+            text-align: center;
+        }
+        .detail-table th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: #475569;
+        }
+        .detail-table td:first-child { text-align: left; font-weight: 500; }
+
+        /* Exercise cards */
+        .exercise-list { margin-top: 10px; }
+        .exercise-item {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 12px;
+        }
+        .exercise-item h4 {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .exercise-item p {
+            font-size: 13px;
+            color: #475569;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+        .exercise-details {
+            display: flex;
+            gap: 20px;
+            font-size: 12px;
+            color: #64748b;
+        }
+        .exercise-details strong { color: #1e293b; }
+
+        /* Footer */
+        .report-footer {
+            margin-top: 40px;
+            padding-top: 15px;
+            border-top: 1px solid #e2e8f0;
+            font-size: 11px;
+            color: #94a3b8;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <!-- Print Bar -->
+    <div class="print-bar">
+        <span>Clinical Gait Analysis Report — {{ uid }}</span>
+        <button class="print-btn" onclick="window.print()">🖨️ Print / Save as PDF</button>
+    </div>
+    <div class="print-spacer"></div>
+
+    <!-- Report Header -->
+    <div class="report-header">
+        <div class="report-title">🦿 Clinical Gait Analysis Report</div>
+        <div class="report-subtitle">AI-Assisted Pathological Gait Classification using ST-GCN</div>
+        <div class="report-meta">
+            <span><strong>Date:</strong> {{ report_date }}</span>
+            <span><strong>Report ID:</strong> {{ uid }}</span>
+            <span><strong>Source File:</strong> {{ result.filename }}</span>
+            <span><strong>Frames Analyzed:</strong> {{ analysis.num_frames }}</span>
+        </div>
+    </div>
+
+    <!-- 1. Diagnosis -->
+    <div class="section">
+        <div class="section-title">1. Classification Result</div>
+        <div class="diagnosis-box severity-{{ result.severity }}">
+            <div class="diagnosis-name" style="color: {{ result.color }}">{{ result.prediction }}</div>
+            <div class="diagnosis-confidence">Confidence: {{ "%.1f"|format(result.confidence) }}%</div>
+            <div class="diagnosis-desc">{{ result.description }}</div>
+            <div class="diagnosis-affected">
+                <strong>Affected Area:</strong> {{ result.affected }}
+            </div>
+        </div>
+
+        <table class="prob-table">
+            <thead>
+                <tr><th>Gait Type</th><th>Probability</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for cp in result.class_probs %}
+                <tr>
+                    <td>{{ cp.name }}</td>
+                    <td><strong>{{ "%.1f"|format(cp.probability) }}%</strong></td>
+                    <td>
+                        <div class="prob-bar-bg">
+                            <div class="prob-bar-fill" style="width: {{ cp.probability }}%; background: {{ cp.color }};"></div>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 2. Biomechanical Analysis -->
+    <div class="section page-break">
+        <div class="section-title">2. Biomechanical Analysis</div>
+        
+        <div class="metrics-row">
+            <div class="metric-box">
+                <div class="value {% if analysis.overall_symmetry >= 90 %}good{% elif analysis.overall_symmetry >= 75 %}warn{% else %}bad{% endif %}">
+                    {{ analysis.overall_symmetry }}%
+                </div>
+                <div class="label">Overall Symmetry</div>
+            </div>
+            <div class="metric-box">
+                <div class="value {% if analysis.pelvic_stability >= 85 %}good{% elif analysis.pelvic_stability >= 65 %}warn{% else %}bad{% endif %}">
+                    {{ analysis.pelvic_stability }}%
+                </div>
+                <div class="label">Pelvic Stability</div>
+            </div>
+            <div class="metric-box">
+                <div class="value">{{ analysis.knee_symmetry }}%</div>
+                <div class="label">Knee Symmetry</div>
+            </div>
+            <div class="metric-box">
+                <div class="value">{{ analysis.hip_symmetry }}%</div>
+                <div class="label">Hip Symmetry</div>
+            </div>
+        </div>
+
+        <table class="detail-table">
+            <thead>
+                <tr>
+                    <th>Joint</th>
+                    <th>Side</th>
+                    <th>Mean Angle</th>
+                    <th>Range of Motion</th>
+                    <th>Symmetry Score</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td rowspan="2"><strong>Knee</strong></td>
+                    <td>Left</td>
+                    <td>{{ analysis.knee_mean_left }}°</td>
+                    <td>{{ analysis.knee_rom_left }}°</td>
+                    <td rowspan="2">{{ analysis.knee_symmetry }}%</td>
+                </tr>
+                <tr>
+                    <td>Right</td>
+                    <td>{{ analysis.knee_mean_right }}°</td>
+                    <td>{{ analysis.knee_rom_right }}°</td>
+                </tr>
+                <tr>
+                    <td rowspan="2"><strong>Hip</strong></td>
+                    <td>Left</td>
+                    <td>{{ analysis.hip_mean_left }}°</td>
+                    <td>{{ analysis.hip_rom_left }}°</td>
+                    <td rowspan="2">{{ analysis.hip_symmetry }}%</td>
+                </tr>
+                <tr>
+                    <td>Right</td>
+                    <td>{{ analysis.hip_mean_right }}°</td>
+                    <td>{{ analysis.hip_rom_right }}°</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 3. Rehabilitation Plan -->
+    {% if exercises %}
+    <div class="section">
+        <div class="section-title">3. Recommended Rehabilitation Exercises</div>
+        <p style="font-size: 13px; color: #475569; margin-bottom: 15px;">
+            The following exercises are recommended based on the detected <strong>{{ result.prediction }}</strong> pattern.
+            Exercises should be performed under professional supervision. Adjust intensity based on patient tolerance.
+        </p>
+        
+        <div class="exercise-list">
+            {% for ex in exercises %}
+            <div class="exercise-item">
+                <h4>{{ ex.icon }} {{ ex.name }}</h4>
+                <p>{{ ex.description }}</p>
+                <div class="exercise-details">
+                    <span><strong>Dosage:</strong> {{ ex.sets }}</span>
+                    <span><strong>Target:</strong> {{ ex.target }}</span>
+                    <span><strong>Difficulty:</strong> {{ ex.difficulty }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 4. Clinical Notes -->
+    <div class="section">
+        <div class="section-title">{% if exercises %}4{% else %}3{% endif %}. Clinical Notes</div>
+        <div style="border: 1px dashed #cbd5e1; border-radius: 8px; padding: 30px; color: #94a3b8; font-style: italic; font-size: 13px;">
+            Space for clinician notes. This section can be used to record additional observations,
+            patient history, treatment modifications, or follow-up plans.
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="report-footer">
+        <p>⚕️ <strong>Disclaimer:</strong> This report is generated by an AI-assisted gait analysis system for research and screening purposes only.
+        It does not constitute a medical diagnosis. Clinical decisions should be made by qualified healthcare professionals.</p>
+        <p style="margin-top: 8px;">Generated by GaitAnalyzer — ST-GCN Pathological Gait Classification System</p>
+    </div>
+</body>
+</html>

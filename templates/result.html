@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gait Analysis Results</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <a href="/" class="logo-link">
+                    <div class="logo-icon">🦿</div>
+                    <div>
+                        <h1>GaitAnalyzer</h1>
+                        <p class="subtitle">ST-GCN Pathological Gait Classification</p>
+                    </div>
+                </a>
+            </div>
+        </header>
+
+        <!-- Results -->
+        <main class="results-section">
+            <!-- Prediction Card -->
+            <div class="prediction-card" style="--accent-color: {{ color }}">
+                <div class="prediction-header">
+                    <div class="prediction-badge" style="background: {{ color }}20; border-color: {{ color }}">
+                        {% if severity == 'none' %}
+                            <span class="badge-icon">✅</span>
+                        {% elif severity == 'moderate' %}
+                            <span class="badge-icon">⚠️</span>
+                        {% else %}
+                            <span class="badge-icon">🔴</span>
+                        {% endif %}
+                        <span class="badge-text" style="color: {{ color }}">{{ prediction }}</span>
+                    </div>
+                    <div class="confidence-ring" style="--confidence: {{ confidence }}; --ring-color: {{ color }}">
+                        <div class="confidence-value">{{ "%.1f"|format(confidence) }}%</div>
+                        <div class="confidence-label">Confidence</div>
+                    </div>
+                </div>
+                
+                <div class="prediction-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description</span>
+                        <p class="detail-value">{{ description }}</p>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Affected Area</span>
+                        <p class="detail-value">{{ affected }}</p>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">File</span>
+                        <p class="detail-value">{{ filename }} ({{ num_frames }} frames, {{ used_frames }} used)</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two Column Layout: 3D Viz + Probabilities -->
+            <div class="results-grid">
+                <!-- 3D Skeleton Visualization -->
+                <div class="viz-card">
+                    <h3>3D Walking Pattern Visualization</h3>
+                    <div class="canvas-wrapper" id="threeContainer" style="position:relative; cursor:grab;"></div>
+                    <div class="view-hint" style="text-align:center; color:#64748b; font-size:12px; margin-top:4px;">
+                        🖱️ Drag to rotate · Scroll to zoom · Right-drag to pan
+                    </div>
+                    <div class="playback-controls">
+                        <button id="btnPlay" class="ctrl-btn" title="Play/Pause">⏸️</button>
+                        <button id="btnPrev" class="ctrl-btn" title="Previous Frame">⏮</button>
+                        <button id="btnNext" class="ctrl-btn" title="Next Frame">⏭</button>
+                        <input type="range" id="frameSlider" min="0" max="49" value="0" class="frame-slider">
+                        <span id="frameCounter" class="frame-counter">Frame: 1/50</span>
+                        <div class="speed-control">
+                            <label>Speed:</label>
+                            <select id="speedSelect">
+                                <option value="200">Slow</option>
+                                <option value="100" selected>Normal</option>
+                                <option value="50">Fast</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Confidence Chart -->
+                <div class="chart-card">
+                    <h3>Classification Probabilities</h3>
+                    <div class="prob-bars">
+                        {% for cp in class_probs %}
+                        <div class="prob-row">
+                            <div class="prob-label">{{ cp.name }}</div>
+                            <div class="prob-bar-container">
+                                <div class="prob-bar" style="width: {{ cp.probability }}%; background: {{ cp.color }};"></div>
+                            </div>
+                            <div class="prob-value">{{ "%.1f"|format(cp.probability) }}%</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====== BIOMECHANICAL ANALYSIS SECTION ====== -->
+            <div class="section-header">
+                <h2>📊 Biomechanical Analysis</h2>
+                <p class="section-subtitle">Joint angles, symmetry, and range of motion extracted from skeleton data</p>
+            </div>
+
+            <!-- Metrics Summary Cards -->
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-icon">⚖️</div>
+                    <div class="metric-value {% if analysis.overall_symmetry >= 90 %}metric-good{% elif analysis.overall_symmetry >= 75 %}metric-warn{% else %}metric-bad{% endif %}">
+                        {{ analysis.overall_symmetry }}%
+                    </div>
+                    <div class="metric-label">Overall Symmetry</div>
+                    <div class="metric-detail">Left vs Right comparison</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon">🦵</div>
+                    <div class="metric-value">{{ analysis.knee_rom_left }}° / {{ analysis.knee_rom_right }}°</div>
+                    <div class="metric-label">Knee ROM (L/R)</div>
+                    <div class="metric-detail">Range of Motion</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon">🏃</div>
+                    <div class="metric-value">{{ analysis.hip_rom_left }}° / {{ analysis.hip_rom_right }}°</div>
+                    <div class="metric-label">Hip ROM (L/R)</div>
+                    <div class="metric-detail">Range of Motion</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon">🔄</div>
+                    <div class="metric-value {% if analysis.pelvic_stability >= 85 %}metric-good{% elif analysis.pelvic_stability >= 65 %}metric-warn{% else %}metric-bad{% endif %}">
+                        {{ analysis.pelvic_stability }}%
+                    </div>
+                    <div class="metric-label">Pelvic Stability</div>
+                    <div class="metric-detail">Hip level consistency</div>
+                </div>
+            </div>
+
+            <!-- Joint Angle Charts -->
+            <div class="results-grid">
+                <div class="chart-card">
+                    <h3>Knee Joint Angles Over Time</h3>
+                    <canvas id="kneeChart" height="220"></canvas>
+                    <div class="chart-legend">
+                        <span class="legend-item"><span class="legend-dot" style="background:#fb923c"></span> Left Knee</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#f472b6"></span> Right Knee</span>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Hip Joint Angles Over Time</h3>
+                    <canvas id="hipChart" height="220"></canvas>
+                    <div class="chart-legend">
+                        <span class="legend-item"><span class="legend-dot" style="background:#fb923c"></span> Left Hip</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#f472b6"></span> Right Hip</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Metrics Table -->
+            <div class="analysis-table-card">
+                <h3>Detailed Joint Metrics</h3>
+                <table class="analysis-table">
+                    <thead>
+                        <tr>
+                            <th>Joint</th>
+                            <th>Side</th>
+                            <th>Mean Angle</th>
+                            <th>Range of Motion</th>
+                            <th>Symmetry</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td rowspan="2">Knee</td>
+                            <td><span class="side-badge side-left">Left</span></td>
+                            <td>{{ analysis.knee_mean_left }}°</td>
+                            <td>{{ analysis.knee_rom_left }}°</td>
+                            <td rowspan="2" class="{% if analysis.knee_symmetry >= 90 %}metric-good{% elif analysis.knee_symmetry >= 75 %}metric-warn{% else %}metric-bad{% endif %}">
+                                {{ analysis.knee_symmetry }}%
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="side-badge side-right">Right</span></td>
+                            <td>{{ analysis.knee_mean_right }}°</td>
+                            <td>{{ analysis.knee_rom_right }}°</td>
+                        </tr>
+                        <tr>
+                            <td rowspan="2">Hip</td>
+                            <td><span class="side-badge side-left">Left</span></td>
+                            <td>{{ analysis.hip_mean_left }}°</td>
+                            <td>{{ analysis.hip_rom_left }}°</td>
+                            <td rowspan="2" class="{% if analysis.hip_symmetry >= 90 %}metric-good{% elif analysis.hip_symmetry >= 75 %}metric-warn{% else %}metric-bad{% endif %}">
+                                {{ analysis.hip_symmetry }}%
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><span class="side-badge side-right">Right</span></td>
+                            <td>{{ analysis.hip_mean_right }}°</td>
+                            <td>{{ analysis.hip_rom_right }}°</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- ====== REHABILITATION PLAN SECTION ====== -->
+            {% if exercises %}
+            <div class="section-header">
+                <h2>🏥 Rehabilitation Plan</h2>
+                <p class="section-subtitle">Recommended exercises based on detected {{ prediction }}</p>
+            </div>
+
+            <div class="exercise-grid">
+                {% for ex in exercises %}
+                <div class="exercise-card">
+                    <div class="exercise-header">
+                        <span class="exercise-icon">{{ ex.icon }}</span>
+                        <div>
+                            <h4 class="exercise-name">{{ ex.name }}</h4>
+                            <span class="exercise-difficulty difficulty-{{ ex.difficulty | lower }}">{{ ex.difficulty }}</span>
+                        </div>
+                    </div>
+                    <p class="exercise-desc">{{ ex.description }}</p>
+                    <div class="exercise-meta">
+                        <div class="exercise-meta-item">
+                            <span class="meta-label">Dosage</span>
+                            <span class="meta-value">{{ ex.sets }}</span>
+                        </div>
+                        <div class="exercise-meta-item">
+                            <span class="meta-label">Target</span>
+                            <span class="meta-value">{{ ex.target }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Action Buttons -->
+            <div class="action-bar">
+                <a href="/" class="btn-secondary">← Upload Another File</a>
+                <a href="/report/{{ uid }}" target="_blank" class="btn-primary">📄 Download Clinical Report</a>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p>⚕️ This tool is for research purposes only. Consult a physician for clinical diagnosis.</p>
+        </footer>
+    </div>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+    // ===== 3D Skeleton Viewer (same as before) =====
+    const UID = "{{ uid }}";
+    const BONE_CONNECTIONS = {{ bone_connections | tojson }};
+
+    const GROUP_COLORS = {
+        spine: 0x60a5fa, head: 0x60a5fa,
+        armL: 0x34d399, armR: 0xa78bfa,
+        legL: 0xfb923c, legR: 0xf472b6, hand: 0x94a3b8,
+    };
+
+    function getJointGroup(idx) {
+        if ([0, 1, 20].includes(idx)) return 'spine';
+        if ([2, 3].includes(idx)) return 'head';
+        if ([4, 5, 6, 7, 21, 22].includes(idx)) return 'armL';
+        if ([8, 9, 10, 11, 23, 24].includes(idx)) return 'armR';
+        if ([12, 13, 14, 15].includes(idx)) return 'legL';
+        if ([16, 17, 18, 19].includes(idx)) return 'legR';
+        return 'spine';
+    }
+
+    const container = document.getElementById('threeContainer');
+    const width = container.clientWidth || 500;
+    const height = 450;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+    scene.fog = new THREE.Fog(0x0f172a, 8, 20);
+
+    const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 100);
+    camera.position.set(0, 1.2, 3.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.target.set(0, 0.8, 0);
+    controls.minDistance = 1.5;
+    controls.maxDistance = 10;
+    controls.update();
+
+    // Lighting
+    scene.add(new THREE.AmbientLight(0x404060, 0.6));
+    const mainLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    mainLight.position.set(3, 5, 3);
+    mainLight.castShadow = true;
+    scene.add(mainLight);
+    scene.add(new THREE.DirectionalLight(0x6090ff, 0.3).translateX(-3));
+    scene.add(new THREE.PointLight(0xa78bfa, 0.4, 10).translateY(3));
+
+    // Grid & ground
+    const grid = new THREE.GridHelper(6, 20, 0x1e3a5f, 0x162033);
+    grid.material.opacity = 0.4; grid.material.transparent = true;
+    scene.add(grid);
+    const gnd = new THREE.Mesh(new THREE.PlaneGeometry(8,8), new THREE.ShadowMaterial({opacity:0.3}));
+    gnd.rotation.x = -Math.PI/2; gnd.position.y = -0.01; gnd.receiveShadow = true;
+    scene.add(gnd);
+
+    // Joints
+    const jointGroup = new THREE.Group(); scene.add(jointGroup);
+    const jointMeshes = [];
+    for (let j = 0; j < 25; j++) {
+        const g = getJointGroup(j), c = GROUP_COLORS[g] || 0x64748b;
+        const r = [2,3].includes(j) ? 0.035 : 0.025;
+        const m = new THREE.Mesh(
+            new THREE.SphereGeometry(r, 16, 12),
+            new THREE.MeshPhongMaterial({color:c, emissive:c, emissiveIntensity:0.3, shininess:80})
+        );
+        m.castShadow = true; jointGroup.add(m); jointMeshes.push(m);
+    }
+
+    // Bones
+    const boneMeshes = [];
+    for (const [a, b] of BONE_CONNECTIONS) {
+        const c = GROUP_COLORS[getJointGroup(a)] || 0x64748b;
+        const geo = new THREE.CylinderGeometry(0.012, 0.012, 1, 8);
+        geo.translate(0, 0.5, 0);
+        const m = new THREE.Mesh(geo,
+            new THREE.MeshPhongMaterial({color:c, emissive:c, emissiveIntensity:0.15, transparent:true, opacity:0.85})
+        );
+        m.castShadow = true; jointGroup.add(m); boneMeshes.push(m);
+    }
+
+    let frames = [], currentFrame = 0, isPlaying = false, playInterval = null;
+    const slider = document.getElementById('frameSlider');
+    const counter = document.getElementById('frameCounter');
+
+    function updateSkeleton(idx) {
+        const f = frames[idx]; if(!f) return;
+        const cx=f[0][0], cy=f[0][1], cz=f[0][2];
+        for (let j=0; j<25; j++) jointMeshes[j].position.set(f[j][0]-cx, f[j][1]-cy, -(f[j][2]-cz));
+        for (let i=0; i<BONE_CONNECTIONS.length; i++) {
+            const [a,b] = BONE_CONNECTIONS[i];
+            const ax=f[a][0]-cx, ay=f[a][1]-cy, az=-(f[a][2]-cz);
+            const bx=f[b][0]-cx, by=f[b][1]-cy, bz=-(f[b][2]-cz);
+            const d = new THREE.Vector3(bx-ax,by-ay,bz-az), l=d.length(); d.normalize();
+            boneMeshes[i].position.set(ax,ay,az);
+            boneMeshes[i].scale.set(1,l,1);
+            boneMeshes[i].quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d);
+        }
+        slider.value = idx;
+        counter.textContent = `Frame: ${idx+1}/${frames.length}`;
+    }
+
+    fetch(`/api/frames/${UID}`)
+        .then(r => r.json())
+        .then(data => { if(!data.error) { frames = data.frames; updateSkeleton(0); startPlayback(); }});
+
+    function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); }
+    animate();
+
+    function startPlayback() {
+        isPlaying = true; document.getElementById('btnPlay').textContent = '⏸️';
+        playInterval = setInterval(() => { currentFrame = (currentFrame+1)%frames.length; updateSkeleton(currentFrame); }, parseInt(document.getElementById('speedSelect').value));
+    }
+    function stopPlayback() {
+        isPlaying = false; document.getElementById('btnPlay').textContent = '▶️';
+        if(playInterval) clearInterval(playInterval);
+    }
+    document.getElementById('btnPlay').addEventListener('click', () => isPlaying ? stopPlayback() : startPlayback());
+    document.getElementById('btnPrev').addEventListener('click', () => { stopPlayback(); currentFrame=(currentFrame-1+frames.length)%frames.length; updateSkeleton(currentFrame); });
+    document.getElementById('btnNext').addEventListener('click', () => { stopPlayback(); currentFrame=(currentFrame+1)%frames.length; updateSkeleton(currentFrame); });
+    slider.addEventListener('input', () => { stopPlayback(); currentFrame=parseInt(slider.value); updateSkeleton(currentFrame); });
+    document.getElementById('speedSelect').addEventListener('change', () => { if(isPlaying){stopPlayback();startPlayback();} });
+    window.addEventListener('resize', () => { const w=container.clientWidth; camera.aspect=w/height; camera.updateProjectionMatrix(); renderer.setSize(w,height); });
+
+    // Legend overlay
+    const leg = document.createElement('div');
+    leg.style.cssText='position:absolute;top:10px;left:10px;pointer-events:none;';
+    [['Spine/Head','#60a5fa'],['Left Arm','#34d399'],['Right Arm','#a78bfa'],['Left Leg','#fb923c'],['Right Leg','#f472b6']].forEach(([l,c]) => {
+        const r = document.createElement('div');
+        r.style.cssText=`display:flex;align-items:center;gap:6px;margin-bottom:3px;font-size:11px;color:#94a3b8;font-family:Inter,sans-serif;`;
+        r.innerHTML=`<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};"></span>${l}`;
+        leg.appendChild(r);
+    });
+    container.appendChild(leg);
+
+
+    // ===== JOINT ANGLE CHARTS =====
+    const analysisData = {{ analysis | tojson }};
+
+    function drawLineChart(canvasId, leftData, rightData, label) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width = canvas.parentElement.clientWidth - 40;
+        const H = canvas.height = 220;
+        const pad = { top: 20, right: 20, bottom: 30, left: 50 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        ctx.clearRect(0, 0, W, H);
+
+        // Find Y range
+        const allVals = leftData.concat(rightData);
+        let minY = Math.min(...allVals) - 5;
+        let maxY = Math.max(...allVals) + 5;
+        const rangeY = maxY - minY || 1;
+
+        // Background
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, W, H);
+
+        // Grid
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 0.5;
+        for (let i = 0; i <= 5; i++) {
+            const y = pad.top + (plotH / 5) * i;
+            ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+            ctx.fillStyle = '#64748b';
+            ctx.font = '11px Inter';
+            ctx.textAlign = 'right';
+            ctx.fillText(Math.round(maxY - (rangeY / 5) * i) + '°', pad.left - 8, y + 4);
+        }
+
+        // X axis labels
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#64748b';
+        for (let i = 0; i < leftData.length; i += 10) {
+            const x = pad.left + (plotW / (leftData.length - 1)) * i;
+            ctx.fillText(i + 1, x, H - 8);
+        }
+        ctx.fillText('Frame', W / 2, H - 2);
+
+        function plotLine(data, color) {
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            for (let i = 0; i < data.length; i++) {
+                const x = pad.left + (plotW / (data.length - 1)) * i;
+                const y = pad.top + plotH - ((data[i] - minY) / rangeY) * plotH;
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // Area fill
+            ctx.lineTo(pad.left + plotW, pad.top + plotH);
+            ctx.lineTo(pad.left, pad.top + plotH);
+            ctx.closePath();
+            ctx.fillStyle = color + '15';
+            ctx.fill();
+        }
+
+        plotLine(leftData, '#fb923c');
+        plotLine(rightData, '#f472b6');
+    }
+
+    // Draw charts after DOM load
+    setTimeout(() => {
+        drawLineChart('kneeChart', analysisData.knee_left, analysisData.knee_right, 'Knee');
+        drawLineChart('hipChart', analysisData.hip_left, analysisData.hip_right, 'Hip');
+    }, 100);
+
+    window.addEventListener('resize', () => {
+        setTimeout(() => {
+            drawLineChart('kneeChart', analysisData.knee_left, analysisData.knee_right, 'Knee');
+            drawLineChart('hipChart', analysisData.hip_left, analysisData.hip_right, 'Hip');
+        }, 100);
+    });
+    </script>
+</body>
+</html>
